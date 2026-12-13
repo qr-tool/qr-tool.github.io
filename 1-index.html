@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد رمز QR</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f4f1;
+    --card: #ffffff;
+    --ink: #14161a;
+    --muted: #6b7280;
+    --line: #e3e3dd;
+    --soft: #f0f0ec;
+    --accent: #1f6feb;
+    --accent-ink: #ffffff;
+    --ok: #14683a;
+    --warn: #8a5a00;
+    --bad: #b42318;
+    --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 30px -18px rgba(16,24,40,.35);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101215;
+      --card: #191c21;
+      --ink: #eef0f3;
+      --muted: #9aa1ac;
+      --line: #2a2f37;
+      --soft: #21252c;
+      --accent: #6ea8fe;
+      --accent-ink: #0b1220;
+      --ok: #58d68d;
+      --warn: #f0b429;
+      --bad: #f87171;
+      --shadow: 0 1px 2px rgba(0,0,0,.5), 0 18px 40px -24px rgba(0,0,0,.9);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.6 "Segoe UI", Tahoma, "Noto Naskh Arabic", "Geeza Pro", "Arial", sans-serif;
+    padding: 22px 16px 56px;
+    -webkit-text-size-adjust: 100%;
+  }
+  .shell { max-width: 1000px; margin: 0 auto; }
+  header { margin: 0 0 22px; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 13px; font-weight: 700; letter-spacing: .02em;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+    padding: 5px 11px; border-radius: 999px;
+  }
+  .brand svg { display: block; }
+  h1 { font-size: 27px; line-height: 1.25; margin: 14px 0 6px; letter-spacing: -.01em; }
+  .sub { margin: 0; color: var(--muted); font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 20px; }
+  @media (min-width: 880px) {
+    .grid { grid-template-columns: 1.06fr .94fr; align-items: start; gap: 18px; }
+    .col-left { position: sticky; top: 16px; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .field { margin-bottom: 4px; }
+  label.lbl, .lbl {
+    display: block; font-size: 13px; font-weight: 700; color: var(--muted);
+    margin: 0 0 7px;
+  }
+  textarea {
+    width: 100%; min-height: 62px; resize: vertical;
+    padding: 12px 13px;
+    font: inherit; font-size: 16px; line-height: 1.5;
+    direction: ltr; text-align: left;
+    color: var(--ink); background: var(--soft);
+    border: 1px solid var(--line); border-radius: 12px;
+  }
+  textarea::placeholder { color: var(--muted); opacity: .8; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .ar-note { font-size: 13.5px; color: var(--muted); margin: 9px 0 14px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 9px; }
+  button { font: inherit; cursor: pointer; }
+  .btn {
+    font-size: 15px; font-weight: 700; padding: 11px 18px;
+    border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink);
+    transition: transform .06s ease, filter .15s ease;
+  }
+  .btn:hover { filter: brightness(.97); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; filter: none; transform: none; }
+  .btn.ghost { background: transparent; }
+  .btn.small { font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 9px; }
+  @media (max-width: 420px) { .btn.small { font-size: 12px; padding: 6px 8px; } li.item { gap: 9px; padding: 10px; } li.item .thumb { width: 62px; height: 62px; } }
+  .msg { font-size: 14px; min-height: 21px; margin-top: 11px; color: var(--muted); }
+  .msg.ok { color: var(--ok); font-weight: 600; }
+  .msg.bad { color: var(--bad); font-weight: 600; }
+  .msg.warn { color: var(--warn); font-weight: 600; }
+  hr.sep { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+  .group { margin-bottom: 16px; }
+  .seg { display: flex; gap: 6px; background: var(--soft); padding: 4px; border-radius: 12px; border: 1px solid var(--line); }
+  .seg button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 9px 6px; border-radius: 9px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700;
+  }
+  .seg button.on { background: var(--card); color: var(--ink); border-color: var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .seg svg { display: block; }
+  .colors { display: flex; gap: 10px; }
+  .colorbox { flex: 1; display: flex; align-items: center; gap: 9px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+  .colorbox input[type=color] {
+    -webkit-appearance: none; appearance: none; border: 0; padding: 0; background: none;
+    width: 34px; height: 34px; border-radius: 9px; cursor: pointer; flex: none;
+  }
+  .colorbox input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .colorbox input[type=color]::-webkit-color-swatch { border: 1px solid rgba(0,0,0,.18); border-radius: 9px; }
+  .colorbox .cname { font-size: 12.5px; font-weight: 700; color: var(--muted); line-height: 1.3; }
+  .colorbox .cval { display: inline-block; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+  .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 10px; }
+  .swatch {
+    width: 100%; aspect-ratio: 1 / 1; height: auto; border-radius: 9px; border: 1px solid var(--line);
+    padding: 0; position: relative; overflow: hidden;
+  }
+  .swatch span { position: absolute; inset: 0; display: block; }
+  .swatch span:first-child { background: var(--sw-fg); }
+  .swatch span:last-child { background: var(--sw-bg); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .swatch.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .check { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+  .check .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex: none; background: var(--ok); }
+  .check.warn .dot { background: var(--warn); }
+  .check.bad .dot { background: var(--bad); }
+  .stage { display: flex; flex-direction: column; align-items: center; }
+  .canvas-wrap {
+    width: 100%; max-width: 330px; padding: 12px;
+    border-radius: 14px; border: 1px solid var(--line);
+    background: var(--soft);
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas#qr { width: 100%; height: auto; display: block; border-radius: 6px; }
+  canvas#qr.empty { display: none; }
+  .placeholder { color: var(--muted); font-size: 14px; text-align: center; padding: 60px 10px; }
+  .meta { font-size: 12.5px; color: var(--muted); margin: 12px 0 12px; text-align: center; font-variant-numeric: tabular-nums; }
+  .tip { font-size: 12px; color: var(--muted); margin: 11px 0 0; text-align: center; }
+  h2 { font-size: 16px; margin: 34px 0 4px; }
+  .sub2 { font-size: 13.5px; color: var(--muted); margin: 0 0 12px; }
+  ul.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  @media (min-width: 700px) { ul.list { grid-template-columns: 1fr 1fr; } }
+  li.item {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  li.item .thumb {
+    flex: none; width: 74px; height: 74px; border-radius: 9px;
+    border: 1px solid var(--line); padding: 4px; background: #fff;
+  }
+  li.item .thumb canvas { width: 100%; height: 100%; display: block; }
+  li.item .body { flex: 1; min-width: 0; }
+  .link-text { font-size: 13.5px; direction: ltr; text-align: left; word-break: break-all; margin: 0 0 8px; max-height: 2.9em; overflow: hidden; }
+  .style-tag { display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin-bottom: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .empty { color: var(--muted); font-size: 14px; }
+  footer { margin-top: 34px; text-align: center; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <span class="brand">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.2" fill="currentColor"/><rect x="10" y="0" width="6" height="6" rx="1.2" fill="currentColor"/><rect x="0" y="10" width="6" height="6" rx="1.2" fill="currentColor"/><rect x="10" y="10" width="2.6" height="2.6" rx=".6" fill="currentColor"/><rect x="13.4" y="13.4" width="2.6" height="2.6" rx=".6" fill="currentColor"/><rect x="10" y="13.4" width="2.6" height="2.6" rx=".6" fill="currentColor"/><rect x="13.4" y="10" width="2.6" height="2.6" rx=".6" fill="currentColor"/></svg>
+      يعمل بدون إنترنت
+    </span>
+    <h1>اعمل رمز QR لأي لينك</h1>
+    <p class="sub">اختر الشكل والألوان، ونزّل الصورة جاهزة للطبع أو للسكانر.</p>
+  </header>
+
+  <div class="grid">
+    <div class="col-left">
+      <section class="card">
+        <div class="field">
+          <label class="lbl" for="text">اللينك أو النص</label>
+          <textarea id="text" placeholder="https://example.com" spellcheck="false" autocapitalize="off" autocomplete="off" dir="ltr"></textarea>
+          <p class="ar-note">تغيير الرابط يُنتج رمز QR جديدًا.</p>
+        </div>
+        <div class="btnrow">
+          <button type="button" id="add" class="btn primary">أضف وارسم</button>
+          <button type="button" id="cancel" class="btn ghost" hidden>إلغاء التعديل</button>
+        </div>
+        <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+        <hr class="sep">
+
+        <div class="group">
+          <span class="lbl">شكل المربعات</span>
+          <div class="seg" id="shapes" role="group" aria-label="شكل المربعات">
+            <button type="button" data-shape="square" class="on">
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="5" height="5" fill="currentColor"/><rect x="7.5" y="1" width="5" height="5" fill="currentColor"/><rect x="14" y="1" width="5" height="5" fill="currentColor"/><rect x="1" y="7.5" width="5" height="5" fill="currentColor"/><rect x="14" y="7.5" width="5" height="5" fill="currentColor"/><rect x="1" y="14" width="5" height="5" fill="currentColor"/><rect x="7.5" y="7.5" width="5" height="5" fill="currentColor"/><rect x="7.5" y="14" width="5" height="5" fill="currentColor"/></svg>
+              مربع
+            </button>
+            <button type="button" data-shape="rounded">
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="5" height="5" rx="2" fill="currentColor"/><rect x="7.5" y="1" width="5" height="5" rx="2" fill="currentColor"/><rect x="14" y="1" width="5" height="5" rx="2" fill="currentColor"/><rect x="1" y="7.5" width="5" height="5" rx="2" fill="currentColor"/><rect x="14" y="7.5" width="5" height="5" rx="2" fill="currentColor"/><rect x="1" y="14" width="5" height="5" rx="2" fill="currentColor"/><rect x="7.5" y="7.5" width="5" height="5" rx="2" fill="currentColor"/><rect x="7.5" y="14" width="5" height="5" rx="2" fill="currentColor"/></svg>
+              مدوّر
+            </button>
+            <button type="button" data-shape="dots">
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="3.5" cy="3.5" r="2.5" fill="currentColor"/><circle cx="10" cy="3.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="3.5" r="2.5" fill="currentColor"/><circle cx="3.5" cy="10" r="2.5" fill="currentColor"/><circle cx="16.5" cy="10" r="2.5" fill="currentColor"/><circle cx="3.5" cy="16.5" r="2.5" fill="currentColor"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/><circle cx="10" cy="16.5" r="2.5" fill="currentColor"/></svg>
+              نقط
+            </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="lbl">الألوان</span>
+          <div class="colors">
+            <div class="colorbox">
+              <input type="color" id="fg" value="#111111" aria-label="لون الكود">
+              <span><span class="cname">لون الكود</span><br><span class="cval" id="fgval">#111111</span></span>
+            </div>
+            <div class="colorbox">
+              <input type="color" id="bg" value="#ffffff" aria-label="لون الخلفية">
+              <span><span class="cname">لون الخلفية</span><br><span class="cval" id="bgval">#ffffff</span></span>
+            </div>
+          </div>
+          <div class="swatches" id="swatches" aria-label="ألوان جاهزة"></div>
+          <div class="check" id="contrast"><span class="dot"></span><span id="contrastText"></span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-right">
+      <section class="card stage" id="stage">
+        <div class="canvas-wrap">
+          <canvas id="qr" class="empty" width="300" height="300" aria-label="رمز QR"></canvas>
+          <div class="placeholder" id="ph">اكتب لينك واضغط «أضف وارسم»<br>وهيظهر الرمز هنا</div>
+        </div>
+        <div class="meta" id="meta"></div>
+        <button type="button" id="download" class="btn primary" disabled>نزّل الصورة PNG</button>
+        <p class="tip">على الموبايل تقدر تضغط مطوّل على الصورة وتحفظها.</p>
+      </section>
+    </div>
+  </div>
+
+  <h2>الروابط المحفوظة</h2>
+  <p class="sub2">كل رابط بيتحفظ بشكله ولونه، وتقدر تنزّل أي واحد منهم في أي وقت.</p>
+  <p class="empty" id="empty">لسه مفيش حاجة محفوظة.</p>
+  <ul class="list" id="list"></ul>
+
+  <footer>الملف ده شغال لوحده على جهازك. مفيش أي بيانات بتطلع منه.</footer>
+</div>
+<script>
+/* --- QR encoder: byte mode, versions 1-40, levels L/M/Q/H, automatic mask --- */
+/* --- QR encoder: byte mode, versions 1-40, levels L/M/Q/H, automatic mask --- */
+(function (root) {
+  'use strict';
+
+  // ---- tables: ECC[version-1][L,M,Q,H] = [[blockCount, dataCodewordsPerBlock], ...]
+  var ECC = [[[[1,19]],[[1,16]],[[1,13]],[[1,9]]],[[[1,34]],[[1,28]],[[1,22]],[[1,16]]],[[[1,55]],[[1,44]],[[2,17]],[[2,13]]],[[[1,80]],[[2,32]],[[2,24]],[[4,9]]],[[[1,108]],[[2,43]],[[2,15],[2,16]],[[2,11],[2,12]]],[[[2,68]],[[4,27]],[[4,19]],[[4,15]]],[[[2,78]],[[4,31]],[[2,14],[4,15]],[[4,13],[1,14]]],[[[2,97]],[[2,38],[2,39]],[[4,18],[2,19]],[[4,14],[2,15]]],[[[2,116]],[[3,36],[2,37]],[[4,16],[4,17]],[[4,12],[4,13]]],[[[2,68],[2,69]],[[4,43],[1,44]],[[6,19],[2,20]],[[6,15],[2,16]]],[[[4,81]],[[1,50],[4,51]],[[4,22],[4,23]],[[3,12],[8,13]]],[[[2,92],[2,93]],[[6,36],[2,37]],[[4,20],[6,21]],[[7,14],[4,15]]],[[[4,107]],[[8,37],[1,38]],[[8,20],[4,21]],[[12,11],[4,12]]],[[[3,115],[1,116]],[[4,40],[5,41]],[[11,16],[5,17]],[[11,12],[5,13]]],[[[5,87],[1,88]],[[5,41],[5,42]],[[5,24],[7,25]],[[11,12],[7,13]]],[[[5,98],[1,99]],[[7,45],[3,46]],[[15,19],[2,20]],[[3,15],[13,16]]],[[[1,107],[5,108]],[[10,46],[1,47]],[[1,22],[15,23]],[[2,14],[17,15]]],[[[5,120],[1,121]],[[9,43],[4,44]],[[17,22],[1,23]],[[2,14],[19,15]]],[[[3,113],[4,114]],[[3,44],[11,45]],[[17,21],[4,22]],[[9,13],[16,14]]],[[[3,107],[5,108]],[[3,41],[13,42]],[[15,24],[5,25]],[[15,15],[10,16]]],[[[4,116],[4,117]],[[17,42]],[[17,22],[6,23]],[[19,16],[6,17]]],[[[2,111],[7,112]],[[17,46]],[[7,24],[16,25]],[[34,13]]],[[[4,121],[5,122]],[[4,47],[14,48]],[[11,24],[14,25]],[[16,15],[14,16]]],[[[6,117],[4,118]],[[6,45],[14,46]],[[11,24],[16,25]],[[30,16],[2,17]]],[[[8,106],[4,107]],[[8,47],[13,48]],[[7,24],[22,25]],[[22,15],[13,16]]],[[[10,114],[2,115]],[[19,46],[4,47]],[[28,22],[6,23]],[[33,16],[4,17]]],[[[8,122],[4,123]],[[22,45],[3,46]],[[8,23],[26,24]],[[12,15],[28,16]]],[[[3,117],[10,118]],[[3,45],[23,46]],[[4,24],[31,25]],[[11,15],[31,16]]],[[[7,116],[7,117]],[[21,45],[7,46]],[[1,23],[37,24]],[[19,15],[26,16]]],[[[5,115],[10,116]],[[19,47],[10,48]],[[15,24],[25,25]],[[23,15],[25,16]]],[[[13,115],[3,116]],[[2,46],[29,47]],[[42,24],[1,25]],[[23,15],[28,16]]],[[[17,115]],[[10,46],[23,47]],[[10,24],[35,25]],[[19,15],[35,16]]],[[[17,115],[1,116]],[[14,46],[21,47]],[[29,24],[19,25]],[[11,15],[46,16]]],[[[13,115],[6,116]],[[14,46],[23,47]],[[44,24],[7,25]],[[59,16],[1,17]]],[[[12,121],[7,122]],[[12,47],[26,48]],[[39,24],[14,25]],[[22,15],[41,16]]],[[[6,121],[14,122]],[[6,47],[34,48]],[[46,24],[10,25]],[[2,15],[64,16]]],[[[17,122],[4,123]],[[29,46],[14,47]],[[49,24],[10,25]],[[24,15],[46,16]]],[[[4,122],[18,123]],[[13,46],[32,47]],[[48,24],[14,25]],[[42,15],[32,16]]],[[[20,117],[4,118]],[[40,47],[7,48]],[[43,24],[22,25]],[[10,15],[67,16]]],[[[19,118],[6,119]],[[18,47],[31,48]],[[34,24],[34,25]],[[20,15],[61,16]]]];
+  var ALIGN = [[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]];
+
+  var LEVEL = { L: 0, M: 1, Q: 2, H: 3 };
+  var LEVEL_BITS = [1, 0, 3, 2]; // L=01, M=00, Q=11, H=10
+
+  // ---- GF(256), primitive polynomial 0x11D
+  var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  (function () {
+    var x = 1;
+    for (var i = 0; i < 255; i++) {
+      EXP[i] = x;
+      LOG[x] = i;
+      x <<= 1;
+      if (x & 0x100) x ^= 0x11d;
+    }
+    for (var j = 255; j < 512; j++) EXP[j] = EXP[j - 255];
+  })();
+
+  function gmul(a, b) {
+    if (a === 0 || b === 0) return 0;
+    return EXP[LOG[a] + LOG[b]];
+  }
+
+  function generatorPoly(degree) {
+    var g = [1];
+    for (var i = 0; i < degree; i++) {
+      var next = new Array(g.length + 1);
+      for (var k = 0; k < next.length; k++) next[k] = 0;
+      for (var j = 0; j < g.length; j++) {
+        next[j] ^= g[j];
+        next[j + 1] ^= gmul(g[j], EXP[i]);
+      }
+      g = next;
+    }
+    return g;
+  }
+
+  function reedSolomon(data, ecLen) {
+    var g = generatorPoly(ecLen);
+    var buf = new Uint8Array(data.length + ecLen);
+    buf.set(data);
+    for (var i = 0; i < data.length; i++) {
+      var factor = buf[i];
+      if (factor === 0) continue;
+      for (var j = 0; j < g.length; j++) buf[i + j] ^= gmul(g[j], factor);
+    }
+    return buf.subarray(data.length);
+  }
+
+  // ---- UTF-8
+  function utf8Bytes(str) {
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) {
+        out.push(c);
+      } else if (c < 0x800) {
+        out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+      } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {
+        var d = str.charCodeAt(i + 1);
+        if (d >= 0xdc00 && d <= 0xdfff) {
+          var cp = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00);
+          out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+          i++;
+          continue;
+        }
+        out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      } else {
+        out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      }
+    }
+    return out;
+  }
+
+  // ---- capacity helpers
+  function dataCodewordCount(version, lvl) {
+    var groups = ECC[version - 1][lvl], total = 0;
+    for (var i = 0; i < groups.length; i++) total += groups[i][0] * groups[i][1];
+    return total;
+  }
+
+  function charCountBits(version) {
+    return version <= 9 ? 8 : 16;
+  }
+
+  function pickVersion(byteLen, lvl) {
+    for (var v = 1; v <= 40; v++) {
+      var capBits = dataCodewordCount(v, lvl) * 8;
+      var need = 4 + charCountBits(v) + byteLen * 8;
+      if (need <= capBits) return v;
+    }
+    return -1;
+  }
+
+  // ---- bit buffer
+  function BitBuffer() { this.bits = []; }
+  BitBuffer.prototype.put = function (value, len) {
+    for (var i = len - 1; i >= 0; i--) this.bits.push((value >>> i) & 1);
+  };
+  BitBuffer.prototype.length = function () { return this.bits.length; };
+
+  // ---- codeword assembly
+  function buildCodewords(bytes, version, lvl) {
+    var capBits = dataCodewordCount(version, lvl) * 8;
+    var bb = new BitBuffer();
+    bb.put(4, 4); // byte mode
+    bb.put(bytes.length, charCountBits(version));
+    for (var i = 0; i < bytes.length; i++) bb.put(bytes[i], 8);
+    var term = Math.min(4, capBits - bb.length());
+    if (term > 0) bb.put(0, term);
+    while (bb.length() % 8 !== 0) bb.bits.push(0);
+    var dataBytes = [];
+    for (var b = 0; b < bb.bits.length; b += 8) {
+      var v = 0;
+      for (var k = 0; k < 8; k++) v = (v << 1) | bb.bits[b + k];
+      dataBytes.push(v);
+    }
+    var pad = [0xec, 0x11], p = 0;
+    while (dataBytes.length < capBits / 8) dataBytes.push(pad[p++ % 2]);
+
+    // split into blocks
+    var groups = ECC[version - 1][lvl];
+    var blocks = [], idx = 0, maxData = 0, ecLen = 0, totalPerBlock = 0;
+    for (var g = 0; g < groups.length; g++) {
+      for (var n = 0; n < groups[g][0]; n++) {
+        var dlen = groups[g][1];
+        var block = dataBytes.slice(idx, idx + dlen);
+        idx += dlen;
+        blocks.push(block);
+        if (dlen > maxData) maxData = dlen;
+      }
+    }
+    // ec length per block: (total codewords for version - data codewords) / num blocks
+    var totalCodewords = totalCodewordsForVersion(version);
+    var numBlocks = blocks.length;
+    ecLen = Math.floor((totalCodewords - dataCodewordCount(version, lvl)) / numBlocks);
+    totalPerBlock = totalCodewords / numBlocks;
+
+    var ecBlocks = blocks.map(function (blk) { return reedSolomon(blk, ecLen); });
+
+    // interleave
+    var out = [];
+    for (var c = 0; c < maxData; c++) {
+      for (var bi = 0; bi < blocks.length; bi++) {
+        if (c < blocks[bi].length) out.push(blocks[bi][c]);
+      }
+    }
+    for (var e = 0; e < ecLen; e++) {
+      for (var bj = 0; bj < ecBlocks.length; bj++) out.push(ecBlocks[bj][e]);
+    }
+    return new Uint8Array(out);
+  }
+
+  function totalCodewordsForVersion(version) {
+    // total codewords = sum over blocks of num_total; derive from ECC table using num_data + ec
+    // computed once per version from the level with block structure
+    var size = 4 * version + 17;
+    // number of data+ec codewords equals floor(available data modules / 8)
+    return TOTAL_CODEWORDS[version - 1];
+  }
+
+  var TOTAL_CODEWORDS = [26,44,70,100,134,172,196,242,292,346,404,466,532,581,655,733,815,901,991,1085,1156,1258,1364,1474,1588,1706,1828,1921,2051,2185,2323,2465,2611,2761,2876,3034,3196,3362,3532,3706];
+
+  // ---- matrix
+  function Matrix(size) {
+    this.size = size;
+    this.mod = new Int8Array(size * size); // -1 unset, 0 light, 1 dark
+    this.fn = new Uint8Array(size * size); // 1 = function module
+    for (var i = 0; i < this.mod.length; i++) this.mod[i] = -1;
+  }
+  Matrix.prototype.set = function (x, y, dark, isFn) {
+    this.mod[y * this.size + x] = dark ? 1 : 0;
+    if (isFn) this.fn[y * this.size + x] = 1;
+  };
+  Matrix.prototype.get = function (x, y) { return this.mod[y * this.size + x] === 1; };
+  Matrix.prototype.isFn = function (x, y) { return this.fn[y * this.size + x] === 1; };
+
+  function drawFinder(m, cx, cy) {
+    for (var dy = -4; dy <= 4; dy++) {
+      for (var dx = -4; dx <= 4; dx++) {
+        var x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= m.size || y >= m.size) continue;
+        var dist = Math.max(Math.abs(dx), Math.abs(dy));
+        m.set(x, y, dist !== 2 && dist !== 4, true);
+      }
+    }
+  }
+
+  function drawAlign(m, cx, cy) {
+    for (var dy = -2; dy <= 2; dy++) {
+      for (var dx = -2; dx <= 2; dx++) {
+        var dist = Math.max(Math.abs(dx), Math.abs(dy));
+        m.set(cx + dx, cy + dy, dist !== 1, true);
+      }
+    }
+  }
+
+  function bchFormat(data) {
+    var rem = data;
+    for (var i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    return ((data << 10) | rem) ^ 0x5412;
+  }
+
+  function bchVersion(version) {
+    var rem = version;
+    for (var i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+    return (version << 12) | rem;
+  }
+
+  function buildBase(version) {
+    var size = version * 4 + 17;
+    var m = new Matrix(size);
+    // finders
+    drawFinder(m, 3, 3);
+    drawFinder(m, size - 4, 3);
+    drawFinder(m, 3, size - 4);
+    // timing
+    for (var i = 8; i < size - 8; i++) {
+      m.set(i, 6, i % 2 === 0, true);
+      m.set(6, i, i % 2 === 0, true);
+    }
+    // alignment
+    var pos = ALIGN[version - 1];
+    for (var a = 0; a < pos.length; a++) {
+      for (var b = 0; b < pos.length; b++) {
+        var px = pos[b], py = pos[a];
+        if ((px === 6 && py === 6) || (px === 6 && py === size - 7) || (px === size - 7 && py === 6)) continue;
+        drawAlign(m, px, py);
+      }
+    }
+    // reserve format areas
+    for (var k = 0; k <= 8; k++) {
+      if (!m.isFn(k, 8)) m.set(k, 8, false, true);
+      if (!m.isFn(8, k)) m.set(8, k, false, true);
+    }
+    for (var k2 = 0; k2 < 8; k2++) {
+      m.set(size - 1 - k2, 8, false, true);
+      m.set(8, size - 1 - k2, false, true);
+    }
+    // dark module
+    m.set(8, size - 8, true, true);
+    return m;
+  }
+
+  function placeFormat(m, lvl, mask) {
+    var bits = bchFormat((LEVEL_BITS[lvl] << 3) | mask);
+    function bit(i) { return ((bits >>> i) & 1) === 1; }
+    var size = m.size;
+    for (var i = 0; i <= 5; i++) m.set(8, i, bit(i), true);
+    m.set(8, 7, bit(6), true);
+    m.set(8, 8, bit(7), true);
+    m.set(7, 8, bit(8), true);
+    for (var j = 9; j < 15; j++) m.set(14 - j, 8, bit(j), true);
+    for (var k = 0; k < 8; k++) m.set(size - 1 - k, 8, bit(k), true);
+    for (var l = 8; l < 15; l++) m.set(8, size - 15 + l, bit(l), true);
+  }
+
+  function placeVersion(m, version) {
+    if (version < 7) return;
+    var bits = bchVersion(version);
+    var size = m.size;
+    for (var i = 0; i < 18; i++) {
+      var b = ((bits >>> i) & 1) === 1;
+      var a = size - 11 + (i % 3), c = Math.floor(i / 3);
+      m.set(a, c, b, true);
+      m.set(c, a, b, true);
+    }
+  }
+
+  function placeData(m, codewords) {
+    var size = m.size, i = 0, total = codewords.length * 8;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) {
+        for (var j = 0; j < 2; j++) {
+          var x = right - j;
+          var upward = ((right + 1) & 2) === 0;
+          var y = upward ? size - 1 - vert : vert;
+          if (!m.isFn(x, y) && i < total) {
+            var bit = (codewords[i >>> 3] >>> (7 - (i & 7))) & 1;
+            m.set(x, y, bit === 1, false);
+            i++;
+          }
+        }
+      }
+    }
+  }
+
+  function maskFn(mask, x, y) {
+    switch (mask) {
+      case 0: return (x + y) % 2 === 0;
+      case 1: return y % 2 === 0;
+      case 2: return x % 3 === 0;
+      case 3: return (x + y) % 3 === 0;
+      case 4: return (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0;
+      case 5: return ((x * y) % 2) + ((x * y) % 3) === 0;
+      case 6: return (((x * y) % 2) + ((x * y) % 3)) % 2 === 0;
+      case 7: return (((x + y) % 2) + ((x * y) % 3)) % 2 === 0;
+    }
+    return false;
+  }
+
+  function applyMask(m, mask) {
+    for (var y = 0; y < m.size; y++) {
+      for (var x = 0; x < m.size; x++) {
+        if (!m.isFn(x, y) && maskFn(mask, x, y)) {
+          var idx = y * m.size + x;
+          m.mod[idx] = m.mod[idx] === 1 ? 0 : 1;
+        }
+      }
+    }
+  }
+
+  function penalty(m) {
+    var size = m.size, score = 0, x, y;
+    var dark = 0;
+    // rule 1: runs
+    for (y = 0; y < size; y++) {
+      var runColor = -1, runLen = 0;
+      for (x = 0; x < size; x++) {
+        var c = m.mod[y * size + x];
+        if (c === runColor) runLen++;
+        else {
+          if (runLen >= 5) score += 3 + (runLen - 5);
+          runColor = c; runLen = 1;
+        }
+      }
+      if (runLen >= 5) score += 3 + (runLen - 5);
+    }
+    for (x = 0; x < size; x++) {
+      var rc = -1, rl = 0;
+      for (y = 0; y < size; y++) {
+        var c2 = m.mod[y * size + x];
+        if (c2 === rc) rl++;
+        else {
+          if (rl >= 5) score += 3 + (rl - 5);
+          rc = c2; rl = 1;
+        }
+      }
+      if (rl >= 5) score += 3 + (rl - 5);
+    }
+    // rule 2: 2x2 blocks
+    for (y = 0; y < size - 1; y++) {
+      for (x = 0; x < size - 1; x++) {
+        var a = m.mod[y * size + x];
+        if (a === m.mod[y * size + x + 1] && a === m.mod[(y + 1) * size + x] && a === m.mod[(y + 1) * size + x + 1]) {
+          score += 3;
+        }
+      }
+    }
+    // rule 3: finder-like patterns
+    var pat1 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+    var pat2 = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+    for (y = 0; y < size; y++) {
+      for (x = 0; x <= size - 11; x++) {
+        var m1 = true, m2 = true;
+        for (var k = 0; k < 11; k++) {
+          var v = m.mod[y * size + x + k];
+          if (v !== pat1[k]) m1 = false;
+          if (v !== pat2[k]) m2 = false;
+        }
+        if (m1) score += 40;
+        if (m2) score += 40;
+      }
+    }
+    for (x = 0; x < size; x++) {
+      for (y = 0; y <= size - 11; y++) {
+        var n1 = true, n2 = true;
+        for (var k2 = 0; k2 < 11; k2++) {
+          var v2 = m.mod[(y + k2) * size + x];
+          if (v2 !== pat1[k2]) n1 = false;
+          if (v2 !== pat2[k2]) n2 = false;
+        }
+        if (n1) score += 40;
+        if (n2) score += 40;
+      }
+    }
+    // rule 4: dark ratio
+    for (var i = 0; i < m.mod.length; i++) if (m.mod[i] === 1) dark++;
+    var percent = (dark * 100) / (size * size);
+    var k3 = Math.floor(Math.abs(percent - 50) / 5);
+    score += k3 * 10;
+    return score;
+  }
+
+  function encode(text, levelName, forceMask) {
+    var lvl = LEVEL[(levelName || 'M').toUpperCase()];
+    if (lvl === undefined) lvl = LEVEL.M;
+    var bytes = utf8Bytes(String(text));
+    var version = pickVersion(bytes.length, lvl);
+    if (version < 0) throw new Error('Text too long for a QR code (' + bytes.length + ' bytes).');
+    var codewords = buildCodewords(bytes, version, lvl);
+
+    var base = buildBase(version);
+    placeVersion(base, version);
+    placeData(base, codewords);
+
+    var best = null, bestScore = Infinity;
+    var masks = (forceMask === undefined || forceMask === null) ? [0, 1, 2, 3, 4, 5, 6, 7] : [forceMask];
+    for (var i = 0; i < masks.length; i++) {
+      var m = new Matrix(version * 4 + 17);
+      m.mod.set(base.mod);
+      m.fn.set(base.fn);
+      applyMask(m, masks[i]);
+      placeFormat(m, lvl, masks[i]);
+      var s = penalty(m);
+      if (s < bestScore) { bestScore = s; best = { matrix: m, mask: masks[i] }; }
+    }
+
+    var rows = [], fnRows = [];
+    for (var y = 0; y < best.matrix.size; y++) {
+      var row = [], frow = [];
+      for (var x = 0; x < best.matrix.size; x++) {
+        row.push(best.matrix.mod[y * best.matrix.size + x] === 1 ? 1 : 0);
+        frow.push(best.matrix.fn[y * best.matrix.size + x] === 1 ? 1 : 0);
+      }
+      rows.push(row);
+      fnRows.push(frow);
+    }
+    return { version: version, size: best.matrix.size, mask: best.mask, level: levelName || 'M', modules: rows, fn: fnRows };
+  }
+
+  root.QRGen = { encode: encode };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function () {
+  'use strict';
+  var STORE_KEY = 'offline-qr-generator.v2';
+  var OLD_KEY = 'offline-qr-generator.v1';
+  var LEVEL = 'M';
+  var MARGIN = 4;
+  var TARGET = 1200;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('text'), msg = $('msg'), canvas = $('qr'), meta = $('meta');
+  var ph = $('ph'), listEl = $('list'), emptyEl = $('empty');
+  var addBtn = $('add'), cancelBtn = $('cancel'), dlBtn = $('download');
+  var fgIn = $('fg'), bgIn = $('bg'), fgVal = $('fgval'), bgVal = $('bgval');
+  var contrastEl = $('contrast'), contrastText = $('contrastText');
+
+  var SHAPE_LABEL = { square: 'مربع', rounded: 'مدوّر', dots: 'نقط' };
+  var PRESETS = [
+    { fg: '#111111', bg: '#ffffff' },
+    { fg: '#0f172a', bg: '#f8fafc' },
+    { fg: '#1d4ed8', bg: '#ffffff' },
+    { fg: '#065f46', bg: '#ffffff' },
+    { fg: '#7c2d12', bg: '#fff7ed' },
+    { fg: '#111827', bg: '#fde68a' },
+    { fg: '#4c1d95', bg: '#ede9fe' },
+    { fg: '#9f1239', bg: '#fff1f2' }
+  ];
+
+  var style = { fg: '#111111', bg: '#ffffff', shape: 'square' };
+  var items = [];
+  var editingId = null;
+  var current = null; // { text, style, qr }
+  var storageOK = true;
+
+  /* ---------- colour maths ---------- */
+  function parseHex(hex) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n) || h.length !== 6) return [0, 0, 0];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function lum(hex) {
+    var c = parseHex(hex);
+    var v = c.map(function (x) {
+      x /= 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function ratio(a, b) {
+    var la = lum(a), lb = lum(b);
+    var hi = Math.max(la, lb), lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  // returns {level:'ok'|'warn'|'bad', text:string}
+  function judge(fg, bg) {
+    var r = ratio(fg, bg);
+    var inverted = lum(fg) > lum(bg);
+    if (inverted) {
+      return { level: 'bad', ratio: r, text: 'الكود لازم يكون أغمق من الخلفية، وإلاّ كتير من الكاميرات مش هتقراه.' };
+    }
+    if (r < 3.5) {
+      return { level: 'bad', ratio: r, text: 'التقارب بين اللونين عالي جدًا، الرمز مش هيتقرأ. اختار لون أغمق أو خلفية أفتح.' };
+    }
+    if (r < 5.5) {
+      return { level: 'warn', ratio: r, text: 'التباين ضعيف شوية. غالبًا هيتقرأ، بس جرّبه بالكاميرا قبل الطبع.' };
+    }
+    return { level: 'ok', ratio: r, text: 'التباين كويس، هيتقرأ بسهولة.' };
+  }
+
+  /* ---------- drawing ---------- */
+  function rrect(ctx, x, y, w, h, r) {
+    rrect4(ctx, x, y, w, h, r, true, true, true, true);
+  }
+  function rrect4(ctx, x, y, w, h, r, tl, tr, br, bl) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.moveTo(x + (tl ? r : 0), y);
+    ctx.lineTo(x + w - (tr ? r : 0), y);
+    if (tr) ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - (br ? r : 0));
+    if (br) ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + (bl ? r : 0), y + h);
+    if (bl) ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + (tl ? r : 0));
+    if (tl) ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawEye(ctx, ox, oy, s, shape) {
+    var w = 7 * s;
+    var ro = shape === 'square' ? 0 : s * 1.7;
+    var ri = shape === 'square' ? 0 : s * 0.95;
+    var rc = shape === 'square' ? 0 : s * 0.55;
+    ctx.beginPath();
+    rrect(ctx, ox, oy, w, w, ro);
+    rrect(ctx, ox + s, oy + s, 5 * s, 5 * s, ri);
+    ctx.fill('evenodd');
+    ctx.beginPath();
+    rrect(ctx, ox + 2 * s, oy + 2 * s, 3 * s, 3 * s, rc);
+    ctx.fill();
+  }
+
+  function drawQR(target, text, st, pxWanted) {
+    var qr = QRGen.encode(text, LEVEL);
+    var n = qr.size, total = n + MARGIN * 2;
+    var s = Math.max(1, Math.floor(pxWanted / total));
+    var px = total * s;
+    target.width = px;
+    target.height = px;
+    var ctx = target.getContext('2d');
+    ctx.fillStyle = st.bg;
+    ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = st.fg;
+
+    var dark = qr.modules, fn = qr.fn, x, y;
+    var off = MARGIN * s;
+    function isDark(ax, ay) {
+      return ax >= 0 && ay >= 0 && ax < n && ay < n && dark[ay][ax] === 1;
+    }
+    function inEye(ax, ay) {
+      return (ax < 7 && ay < 7) || (ax >= n - 7 && ay < 7) || (ax < 7 && ay >= n - 7);
+    }
+    // function modules (timing, alignment, format, version): solid squares
+    ctx.beginPath();
+    for (y = 0; y < n; y++) {
+      for (x = 0; x < n; x++) {
+        if (fn[y][x] === 1 && !inEye(x, y) && dark[y][x] === 1) {
+          ctx.rect(off + x * s, off + y * s, s, s);
+        }
+      }
+    }
+    ctx.fill();
+    // data modules: chosen shape
+    if (st.shape === 'dots') {
+      ctx.beginPath();
+      var r = s * 0.44;
+      for (y = 0; y < n; y++) {
+        for (x = 0; x < n; x++) {
+          if (fn[y][x] === 0 && dark[y][x] === 1) {
+            ctx.moveTo(off + x * s + s / 2 + r, off + y * s + s / 2);
+            ctx.arc(off + x * s + s / 2, off + y * s + s / 2, r, 0, Math.PI * 2);
+          }
+        }
+      }
+      ctx.fill();
+    } else if (st.shape === 'rounded') {
+      ctx.beginPath();
+      var rad = s * 0.44;
+      for (y = 0; y < n; y++) {
+        for (x = 0; x < n; x++) {
+          if (fn[y][x] === 0 && dark[y][x] === 1) {
+            var up = isDark(x, y - 1), dn = isDark(x, y + 1);
+            var lf = isDark(x - 1, y), rt = isDark(x + 1, y);
+            rrect4(ctx, off + x * s, off + y * s, s, s, rad, !up && !lf, !up && !rt, !dn && !rt, !dn && !lf);
+          }
+        }
+      }
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      for (y = 0; y < n; y++) {
+        for (x = 0; x < n; x++) {
+          if (fn[y][x] === 0 && dark[y][x] === 1) ctx.rect(off + x * s, off + y * s, s, s);
+        }
+      }
+      ctx.fill();
+    }
+    // eyes last, so they stay crisp
+    drawEye(ctx, off, off, s, st.shape);
+    drawEye(ctx, off + (n - 7) * s, off, s, st.shape);
+    drawEye(ctx, off, off + (n - 7) * s, s, st.shape);
+    return { qr: qr, px: px, modules: n };
+  }
+
+  /* ---------- preview + messages ---------- */
+  function say(text, kind) {
+    msg.textContent = text || '';
+    msg.className = kind ? 'msg ' + kind : 'msg';
+  }
+
+  function refreshContrast() {
+    var v = judge(style.fg, style.bg);
+    contrastEl.className = 'check' + (v.level === 'ok' ? '' : ' ' + v.level);
+    contrastText.textContent = v.text;
+    return v;
+  }
+
+  function showEmpty() {
+    canvas.classList.add('empty');
+    ph.hidden = false;
+    meta.textContent = '';
+    current = null;
+    updateDownload();
+  }
+
+  function drawPreview(text, st) {
+    var out;
+    try {
+      out = drawQR(canvas, text, st, TARGET);
+    } catch (e) {
+      showEmpty();
+      say(/too long/i.test(e.message)
+        ? 'النص طويل أوي على رمز QR. جرّب لينك أقصر.'
+        : 'مش عارف أرسم الرمز: ' + e.message, 'bad');
+      return null;
+    }
+    canvas.classList.remove('empty');
+    ph.hidden = true;
+    current = { text: text, style: { fg: st.fg, bg: st.bg, shape: st.shape }, qr: out.qr };
+    meta.textContent = 'الإصدار ' + out.qr.version + ' · ' + out.modules + '×' + out.modules + ' وحدة · ' + out.px + '×' + out.px + ' بكسل'
+      + (out.qr.version >= 10 ? ' · الرمز كبير، اطبعه أو اعرضه بحجم أكبر' : '');
+    updateDownload();
+    return out;
+  }
+
+  function updateDownload() {
+    var bad = judge(style.fg, style.bg).level === 'bad';
+    dlBtn.disabled = !current || bad;
+  }
+
+  function redraw() {
+    var v = refreshContrast();
+    if (current) {
+      // keep showing what is in the box, restyled
+      var text = input.value.trim() || current.text;
+      drawPreview(text, style);
+    }
+    updateDownload();
+    if (v.level === 'bad') say('الألوان دي مش هتتقرأ. غيّر لون الكود أو الخلفية عشان تقدر تحفظ أو تنزّل.', 'bad');
+    else if (v.level === 'warn') say('التباين ضعيف شوية، جرّب السكانر قبل ما تعتمد عليه.', 'warn');
+    else say('');
+  }
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items)) items = parsed.items.filter(function (it) {
+          return it && typeof it.text === 'string';
+        }).map(function (it) {
+          return {
+            id: it.id || uid(),
+            text: it.text,
+            fg: /^#[0-9a-f]{6}$/i.test(it.fg) ? it.fg : '#111111',
+            bg: /^#[0-9a-f]{6}$/i.test(it.bg) ? it.bg : '#ffffff',
+            shape: SHAPE_LABEL[it.shape] ? it.shape : 'square'
+          };
+        });
+        return;
+      }
+      var old = localStorage.getItem(OLD_KEY);
+      if (old) {
+        var o = JSON.parse(old);
+        if (Array.isArray(o)) items = o.filter(function (it) { return it && typeof it.text === 'string'; })
+          .map(function (it) {
+            return { id: it.id || uid(), text: it.text, fg: '#111111', bg: '#ffffff', shape: 'square' };
+          });
+        if (items.length) save();
+      }
+    } catch (e) { storageOK = false; }
+  }
+
+  function save() {
+    if (!storageOK) return;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, items: items })); }
+    catch (e) { storageOK = false; }
+  }
+
+  function uid() { return String(Date.now()) + Math.random().toString(36).slice(2, 7); }
+
+  /* ---------- saved list ---------- */
+  function makeButton(label, title, handler) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn small';
+    b.textContent = label;
+    if (title) b.title = title;
+    b.addEventListener('click', handler);
+    return b;
+  }
+
+  function drawList() {
+    listEl.textContent = '';
+    emptyEl.hidden = items.length > 0;
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      li.className = 'item';
+
+      var thumbBox = document.createElement('div');
+      thumbBox.className = 'thumb';
+      var tc = document.createElement('canvas');
+      thumbBox.appendChild(tc);
+
+      var body = document.createElement('div');
+      body.className = 'body';
+
+      var tag = document.createElement('span');
+      tag.className = 'style-tag';
+      tag.textContent = SHAPE_LABEL[item.shape];
+
+      var link = document.createElement('p');
+      link.className = 'link-text';
+      link.textContent = item.text;
+      link.title = item.text;
+
+      var actions = document.createElement('div');
+      actions.className = 'actions';
+      actions.appendChild(makeButton('اعرض', 'اعرض الرمز في المعاينة', function () {
+        editingId = null;
+        addBtn.textContent = 'أضف وارسم';
+        cancelBtn.hidden = true;
+        input.value = item.text;
+        applyStyle(item, true);
+        say('');
+        document.getElementById('stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }));
+      actions.appendChild(makeButton('نزّل PNG', 'نزّل الصورة', function () {
+        try {
+          drawQR(canvas, item.text, item, TARGET);
+          canvas.classList.remove('empty');
+          ph.hidden = true;
+          current = { text: item.text, style: { fg: item.fg, bg: item.bg, shape: item.shape } };
+          if (judge(item.fg, item.bg).level === 'bad') { say('الألوان دي مش هتتقرأ، مش هينفع تنزّلها.', 'bad'); return; }
+          download(item.text);
+        } catch (e) { say('مش عارف أرسم الرمز ده.', 'bad'); }
+      }));
+      actions.appendChild(makeButton('عدّل', 'غيّر اللينك أو الشكل', function () {
+        editingId = item.id;
+        input.value = item.text;
+        addBtn.textContent = 'احفظ التعديل';
+        cancelBtn.hidden = false;
+        applyStyle(item, true);
+        input.focus();
+        say('بتعدّل على: ' + item.text, '');
+      }));
+      actions.appendChild(makeButton('امسح', 'امسح الرابط من اللستة', function () {
+        if (!confirm('تمسح الرابط ده من اللستة؟')) return;
+        items = items.filter(function (it) { return it.id !== item.id; });
+        if (editingId === item.id) cancelEdit();
+        save();
+        drawList();
+      }));
+
+      body.appendChild(tag);
+      body.appendChild(link);
+      body.appendChild(actions);
+      li.appendChild(thumbBox);
+      li.appendChild(body);
+      listEl.appendChild(li);
+
+      try { drawQR(tc, item.text, item, 148); } catch (e) { /* ignore */ }
+    });
+  }
+
+  /* ---------- style controls ---------- */
+  function syncControls() {
+    fgIn.value = style.fg;
+    bgIn.value = style.bg;
+    fgVal.textContent = style.fg.toLowerCase();
+    bgVal.textContent = style.bg.toLowerCase();
+    var btns = document.querySelectorAll('#shapes button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-shape') === style.shape);
+    }
+    var sw = document.querySelectorAll('#swatches .swatch');
+    for (var j = 0; j < sw.length; j++) {
+      sw[j].classList.toggle('on', sw[j].getAttribute('data-fg') === style.fg.toLowerCase() && sw[j].getAttribute('data-bg') === style.bg.toLowerCase());
+    }
+  }
+
+  function applyStyle(src, redrawNow) {
+    style = { fg: src.fg, bg: src.bg, shape: src.shape };
+    syncControls();
+    refreshContrast();
+    updateDownload();
+    if (redrawNow && input.value.trim()) drawPreview(input.value.trim(), style);
+  }
+
+  function download(text) {
+    var name = fileName(text || (current && current.text) || 'qr');
+    if (!canvas.toBlob) { say('المتصفح ده مش بيسمح بتنزيل الصورة.', 'bad'); return; }
+    canvas.toBlob(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+      say('اتنزّلت: ' + name, 'ok');
+    }, 'image/png');
+  }
+
+  function fileName(text) {
+    var base = String(text).replace(/^https?:\/\//i, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 40).toLowerCase();
+    if (!base) base = 'qr';
+    return base + '-qr.png';
+  }
+
+  /* ---------- actions ---------- */
+  function cancelEdit() {
+    editingId = null;
+    addBtn.textContent = 'أضف وارسم';
+    cancelBtn.hidden = true;
+    say('');
+  }
+
+  function submit() {
+    var text = input.value.trim();
+    if (!text) { say('اكتب أو الصق لينك الأول.', 'bad'); input.focus(); return; }
+    var v = refreshContrast();
+    var out = drawPreview(text, style);
+    if (!out) return;
+    if (v.level === 'bad') {
+      say('اللونين دول قريبين من بعض، والرمز مش هيتقرأ. غيّرهم قبل ما تحفظ.', 'bad');
+      return;
+    }
+    if (editingId) {
+      items = items.map(function (it) {
+        return it.id === editingId
+          ? { id: it.id, text: text, fg: style.fg, bg: style.bg, shape: style.shape }
+          : it;
+      });
+      cancelEdit();
+      say('اتحفظ التعديل.', 'ok');
+    } else {
+      var same = items.filter(function (it) { return it.text === text; })[0];
+      if (same) {
+        say('الرابط ده محفوظ عندك بالفعل. عدّله من اللستة لو عايز تغيّر شكله.', '');
+      } else {
+        items.unshift({ id: uid(), text: text, fg: style.fg, bg: style.bg, shape: style.shape });
+        say('اتحفظ في اللستة.', 'ok');
+      }
+    }
+    save();
+    drawList();
+    if (!storageOK) say('المتصفح مش بيسمح بالتخزين هنا، فاللستة هتضيع لما تقفل الصفحة.', 'warn');
+  }
+
+  /* ---------- events ---------- */
+  addBtn.addEventListener('click', submit);
+  cancelBtn.addEventListener('click', cancelEdit);
+  dlBtn.addEventListener('click', function () {
+    if (!current) return;
+    if (judge(style.fg, style.bg).level === 'bad') { say('الألوان دي مش هتتقرأ، مش هينفع تنزّلها.', 'bad'); return; }
+    download(current.text);
+  });
+
+  var typing = null;
+  input.addEventListener('input', function () {
+    clearTimeout(typing);
+    typing = setTimeout(function () {
+      var text = input.value.trim();
+      if (!text) { showEmpty(); say(''); return; }
+      drawPreview(text, style);
+      var v = judge(style.fg, style.bg);
+      if (v.level === 'bad') say('الألوان دي مش هتتقرأ. غيّرها عشان تقدر تنزّل.', 'bad');
+      else if (v.level === 'warn') say('التباين ضعيف شوية، جرّب السكانر قبل ما تعتمد عليه.', 'warn');
+      else say('');
+    }, 160);
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+  });
+
+  var shapeBtns = document.querySelectorAll('#shapes button');
+  for (var i = 0; i < shapeBtns.length; i++) {
+    shapeBtns[i].addEventListener('click', function () {
+      style.shape = this.getAttribute('data-shape');
+      syncControls();
+      redraw();
+    });
+  }
+
+  fgIn.addEventListener('input', function () { style.fg = fgIn.value; syncControls(); redraw(); });
+  bgIn.addEventListener('input', function () { style.bg = bgIn.value; syncControls(); redraw(); });
+
+  (function buildSwatches() {
+    var box = $('swatches');
+    PRESETS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.setAttribute('data-fg', p.fg);
+      b.setAttribute('data-bg', p.bg);
+      b.title = 'كود ' + p.fg + ' على خلفية ' + p.bg;
+      b.style.setProperty('--sw-fg', p.fg);
+      b.style.setProperty('--sw-bg', p.bg);
+      var a = document.createElement('span');
+      var c = document.createElement('span');
+      b.appendChild(a);
+      b.appendChild(c);
+      b.addEventListener('click', function () {
+        style.fg = p.fg;
+        style.bg = p.bg;
+        syncControls();
+        redraw();
+      });
+      box.appendChild(b);
+    });
+  })();
+
+  /* ---------- start ---------- */
+  load();
+  drawList();
+  syncControls();
+  refreshContrast();
+  showEmpty();
+})();
+</script>
+</body>
+</html>
